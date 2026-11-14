@@ -1,55 +1,30 @@
-# Prerequisites
+# Diretórios de build e cache do PlatformIO (Essencial)
+.pio/
+
+# Arquivos de backup e lock gerados automaticamente pelo ESP-IDF
+sdkconfig.old
+dependencies.lock
+
+# Diretórios de build do CMake (caso você compile via terminal puro futuramente)
+build/
+cmake-build-*/
+
+# Binários e artefatos de compilação
+*.bin
+*.elf
+*.map
+*.a
+*.o
+*.obj
+
+# Arquivos temporários do C/C++
+*.su
 *.d
 
-# Object files
-*.o
-*.ko
-*.obj
-*.elf
+# Arquivos de IDE (Evita conflitos de pastas locais entre programadores)
+.vscode/
+*.code-workspace
 
-# Linker output
-*.ilk
-*.map
-*.exp
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Libraries
-*.lib
-*.a
-*.la
-*.lo
-
-# Shared objects (inc. Windows DLLs)
-*.dll
-*.so
-*.so.*
-*.dylib
-
-# Executables
-*.exe
-*.out
-*.app
-*.i*86
-*.x86_64
-*.hex
-
-# Debug files
-*.dSYM/
-*.su
-*.idb
-*.pdb
-
-# Kernel Module Compile Results
-*.mod*
-*.cmd
-.tmp_versions/
-modules.order
-Module.symvers
-Mkfile.old
-dkms.conf
-
-# debug information files
-*.dwo
+# Arquivos do sistema operacional
+.DS_Store
+Thumbs.db
