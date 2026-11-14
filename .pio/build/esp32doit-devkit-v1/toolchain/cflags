@@ -1,0 +1,6 @@
+-Wno-frame-address
+-mlongcalls
+-fno-builtin-memcpy
+-fno-builtin-memset
+-fno-builtin-bzero
+"-specs=/home/ascachetti/Documents/trekking-firmware-ESP32/.pio/build/esp32doit-devkit-v1/specs/picolibc.specs"
