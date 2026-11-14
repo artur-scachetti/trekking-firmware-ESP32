@@ -1,0 +1,38 @@
+#pragma once
+
+extern "C" {
+
+    #include <stdbool.h>
+
+    #include "freertos/FreeRTOS.h"
+    #include "freertos/task.h"
+
+    #include "driver/gpio.h"
+    #include "driver/ledc.h"
+    #include "driver/i2c.h"
+    #include "driver/uart.h"
+
+    #include "esp_log.h"
+
+}
+
+#define HIGH            1
+#define LOW             0
+
+/* =================== DEF. GPIOs =================== */
+
+#define LEFT_INPUT_1
+#define LEFT_INPUT_2
+#define LEFT_PWM
+
+#define RIGHT_INPUT_1
+#define RIGHT_INPUT_2
+#define RIGHT_PWM
+
+#define LEFT_ENC_CHA
+#define LEFT_ENC_CHB
+
+#define RIGHT_ENC_CHA
+#define RIGHT_ENC_CHB
+
+
