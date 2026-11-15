@@ -12,6 +12,7 @@ extern "C" {
     #include "driver/ledc.h"
     #include "driver/i2c.h"
     #include "driver/uart.h"
+    #include "driver/pulse_cnt.h"
 
     #include "esp_log.h"
 
