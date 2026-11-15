@@ -38,6 +38,7 @@ class HBridge {
         explicit HBridge(const HBridgePinout& hbridge_pinout) : pinout_(hbridge_pinout) {}
 
         esp_err_t init_hbridge(HBridgePinout* pinout);
+        esp_err_t update_motor(HBridgePinout* pinout, float pwm_f);
 
     private:
 

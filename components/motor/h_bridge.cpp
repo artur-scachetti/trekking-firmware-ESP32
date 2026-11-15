@@ -55,11 +55,54 @@ static esp_err_t _set_backward(HBridgePinout* pinout){
     return ESP_OK;
 }
 
-esp_err_t update_motor(HBridgePinout* pinout, float pwm) {
+esp_err_t update_motor(HBridgePinout* pinout, float pwm_f) {
 
-    if(isnanf(pwm) || isinff(pwm))
+    if(isnanf(pwm_f) || isinff(pwm_f)) {
+
+        pwm_f = 0.0f;
         ESP_LOGE(H_BRIDGE_TAG, "PWM recebido como NAN ou Infinito");
+    }
+
+    if(pwm_f > HBridgeConfig::MAX_DUTY)
+        pwm_f = HBridgeConfig::MAX_DUTY;
+
+    else  if(pwm_f < HBridgeConfig::MIN_DUTY)
+            pwm_f = HBridgeConfig::MIN_DUTY;
     
+    uint32_t pwm = (uint32_t)(ceilf(pwm_f));
     
+    esp_err_t ret;
+
+    ret = ledc_set_duty(HBridgeConfig::LEDC_MODE, pinout->ledc_channel, 0);
+
+    if(ret != ESP_OK) {
+        ESP_LOGE(H_BRIDGE_TAG, "Erro em limpar o pwm antes da aplicação (set)");
+        return ret;
+    }
+
+    ret = ledc_update_duty(HBridgeConfig::LEDC_MODE, pinout->ledc_channel);
+
+    if(ret != ESP_OK) {
+        ESP_LOGE(H_BRIDGE_TAG, "Erro em limpar o pwm antes da aplicação (update)");
+        return ret;
+    }
+
+    if(pwm >= 0) _set_forward(pinout);
+    else _set_backward(pinout);
+
+    ret = ledc_set_duty(HBridgeConfig::LEDC_MODE, pinout->ledc_channel, pwm);
+
+    if(ret != ESP_OK) {
+        ESP_LOGE(H_BRIDGE_TAG, "Erro em aplicar o pwm (set)");
+        return ret;
+    }
+
+    ret = ledc_update_duty(HBridgeConfig::LEDC_MODE, pinout->ledc_channel);
     
+    if(ret != ESP_OK) {
+        ESP_LOGE(H_BRIDGE_TAG, "Erro em aplicar o pwm (update)");
+        return ret;
+    }
+
+    return ret;
 }
