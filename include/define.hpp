@@ -3,6 +3,7 @@
 extern "C" {
 
     #include <stdbool.h>
+    #include <math.h>
 
     #include "freertos/FreeRTOS.h"
     #include "freertos/task.h"

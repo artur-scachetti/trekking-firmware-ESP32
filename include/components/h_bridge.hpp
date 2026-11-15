@@ -2,17 +2,15 @@
 
 #include "../define.hpp"
 
-static const char *H_BRIDGE_TAG = "H_BRIDGE";
+// macros e defines importantes agrupados sob o namespace "HBridgeConfig"
+namespace HBridgeConfig {
 
-// macros e defines importantes agrupados sob o namespace "MotorConfig"
-namespace MotorConfig {
-
-    constexpr ledc_timer_bit_t DUTY_RES = LEDC_TIMER_13_BIT;
-    constexpr uint32_t MAX_DUTY = (1 << DUTY_RES) - 1;
+    constexpr ledc_timer_bit_t LEDC_DUTY_RES = LEDC_TIMER_13_BIT;
+    constexpr uint32_t MAX_DUTY = (1 << LEDC_DUTY_RES) - 1;
     constexpr uint32_t MIN_DUTY = 0;
 
-    constexpr ledc_mode_t MODE = LEDC_HIGH_SPEED_MODE;
-    constexpr uint32_t FREQUENCY_HZ = 5000;
+    constexpr ledc_mode_t LEDC_MODE = LEDC_HIGH_SPEED_MODE;
+    constexpr uint32_t LEDC_FREQUENCY_HZ = 5000;
 
 }
 
@@ -20,7 +18,7 @@ namespace MotorConfig {
 *   mais fácil de passar configs diferentes sem ficar mudando
 *   campo por campo
 */
-struct MotorPinout {
+struct HBridgePinout {
 
     gpio_num_t motor_input_1;
     gpio_num_t motor_input_2;
@@ -32,11 +30,19 @@ struct MotorPinout {
     
 };
 
-class Motor {
+class HBridge {
 
     public:
         
         // construtor da classe precisa obrigatóriamente de uma configuração de pinout
-        explicit Motor(const MotorPinout& motor_pinout);
+        explicit HBridge(const HBridgePinout& hbridge_pinout) : pinout_(hbridge_pinout) {}
 
+        esp_err_t init_hbridge(HBridgePinout* pinout);
+
+    private:
+
+        HBridgePinout pinout_;
+
+        static esp_err_t _set_forward(HBridgePinout* pinout);
+        static esp_err_t _set_backward(HBridgePinout* pinout);
 };
