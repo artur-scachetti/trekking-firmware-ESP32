@@ -17,22 +17,16 @@ struct EncoderPinout {
     
 };
 
-struct BothEncoderPinout {
-
-    EncoderPinout encoder_1;
-    EncoderPinout encoder_2;
-
-};
-
 class Encoder {
 
     public:
 
-        explicit Encoder(const EncoderPinout& encoder_pinout) : pinout_(encoder_pinout) {}
+        explicit Encoder(const EncoderPinout& pinout);
 
-        pcnt_unit_handle_t init_encoder(EncoderPinout *pinout);
-        int get_encoder_vel(pcnt_unit_handle_t handler, EncoderPinout* pinout);
-        int get_encoder_position(pcnt_unit_handle_t handler, EncoderPinout* pinout);
+        pcnt_unit_handle_t init_encoder();
+
+        int get_encoder_vel(pcnt_unit_handle_t handler);
+        int get_encoder_position(pcnt_unit_handle_t handler);
 
     private:
 

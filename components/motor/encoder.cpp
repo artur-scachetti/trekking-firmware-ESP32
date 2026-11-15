@@ -2,9 +2,11 @@
 
 static const char *ENCODER_TAG = "ENCODER";
 
-pcnt_unit_handle_t init_encoder(EncoderPinout *pinout) {
+Encoder::Encoder(const EncoderPinout& pinout) : pinout_(pinout) {}
 
-    ESP_LOGI(ENCODER_TAG, "Inicializando encoder para os pinos %d e %d...", pinout->encoder_chan_a, pinout->encoder_chan_b);
+pcnt_unit_handle_t Encoder::init_encoder() {
+
+    ESP_LOGI(ENCODER_TAG, "Inicializando encoder para os pinos %d e %d...", pinout_.encoder_chan_a, pinout_.encoder_chan_b);
 
     pcnt_unit_handle_t side_handler = NULL;
     
@@ -24,16 +26,16 @@ pcnt_unit_handle_t init_encoder(EncoderPinout *pinout) {
     // Definindo ambos os canais para implementar uma decodificação de quadratura x4
     // Configuração do canal A
     pcnt_chan_config_t chan_a_config = {
-        .edge_gpio_num = pinout->encoder_chan_a, // Pino de borda
-        .level_gpio_num = pinout->encoder_chan_b, // Pino de nível (para direção)
+        .edge_gpio_num = pinout_.encoder_chan_a, // Pino de borda
+        .level_gpio_num = pinout_.encoder_chan_b, // Pino de nível (para direção)
     };
     pcnt_channel_handle_t encoder_chan_a = NULL;
     ESP_ERROR_CHECK(pcnt_new_channel(side_handler, &chan_a_config, &encoder_chan_a)); // Cria o Canal A
 
     // Configuração do canal B
     pcnt_chan_config_t chan_b_config = {
-        .edge_gpio_num = pinout->encoder_chan_b, // Pino de borda
-        .level_gpio_num = pinout->encoder_chan_a, // Pino de nível (para direção)
+        .edge_gpio_num = pinout_.encoder_chan_b, // Pino de borda
+        .level_gpio_num = pinout_.encoder_chan_a, // Pino de nível (para direção)
     };
     pcnt_channel_handle_t encoder_chan_b = NULL;
     ESP_ERROR_CHECK(pcnt_new_channel(side_handler, &chan_b_config, &encoder_chan_b)); // Cria o Canal B
@@ -56,7 +58,7 @@ pcnt_unit_handle_t init_encoder(EncoderPinout *pinout) {
 }
 
 // Função para obter a variação de contagem atual (velocidade)
-int get_encoder_vel(pcnt_unit_handle_t handler, EncoderPinout* pinout) {
+int Encoder::get_encoder_vel(pcnt_unit_handle_t handler) {
 
     if(handler == NULL) {
 
@@ -69,13 +71,13 @@ int get_encoder_vel(pcnt_unit_handle_t handler, EncoderPinout* pinout) {
     esp_err_t ret = pcnt_unit_get_count(handler, &count);
 
     if(ret != ESP_OK)
-        ESP_LOGE(ENCODER_TAG, "Falha ao ler o encoder %c", pinout->chan_code);
+        ESP_LOGE(ENCODER_TAG, "Falha ao ler o encoder %c", pinout_.chan_code);
 
     return count;
 }
 
 // Função para obter a contagem atual (posição)
-int get_encoder_position(pcnt_unit_handle_t handler, EncoderPinout* pinout) {
+int Encoder::get_encoder_position(pcnt_unit_handle_t handler) {
 
     if(handler == NULL) {
 
@@ -87,8 +89,8 @@ int get_encoder_position(pcnt_unit_handle_t handler, EncoderPinout* pinout) {
 
     esp_err_t ret = pcnt_unit_get_count(handler, &count);
 
-    if(ret != ESP_OK)
-        ESP_LOGE(ENCODER_TAG, "Falha ao ler o encoder %c", pinout->chan_code);
+    if(ret != ESP_OK)   
+        ESP_LOGE(ENCODER_TAG, "Falha ao ler o encoder %c", pinout_.chan_code);
 
     
     return count;

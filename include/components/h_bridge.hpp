@@ -35,15 +35,16 @@ class HBridge {
     public:
         
         // construtor da classe precisa obrigatóriamente de uma configuração de pinout
-        explicit HBridge(const HBridgePinout& hbridge_pinout) : pinout_(hbridge_pinout) {}
+        explicit HBridge(const HBridgePinout& hbridge_pinout);
 
-        esp_err_t init_hbridge(HBridgePinout* pinout);
-        esp_err_t update_motor(HBridgePinout* pinout, float pwm_f);
+        esp_err_t init_hbridge();
+
+        esp_err_t update_motor(float pwm_f);
 
     private:
 
         HBridgePinout pinout_;
 
-        static esp_err_t _set_forward(HBridgePinout* pinout);
-        static esp_err_t _set_backward(HBridgePinout* pinout);
+        esp_err_t _set_forward();
+        esp_err_t _set_backward();
 };

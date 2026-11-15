@@ -2,19 +2,21 @@
 
 static const char *H_BRIDGE_TAG = "H_BRIDGE";
 
-esp_err_t init_hbridge(HBridgePinout* pinout) {
+HBridge::HBridge(const HBridgePinout& pinout) : pinout_(pinout) {}
+
+esp_err_t HBridge::init_hbridge() {
 
     ESP_LOGI(H_BRIDGE_TAG, "Inicializando pinout da Ponte H...");
 
-    gpio_set_direction(pinout->motor_input_1, GPIO_MODE_OUTPUT);
-    gpio_set_direction(pinout->motor_input_2, GPIO_MODE_OUTPUT);
-    gpio_set_direction(pinout->motor_pwm, GPIO_MODE_OUTPUT);
+    gpio_set_direction(pinout_.motor_input_1, GPIO_MODE_OUTPUT);
+    gpio_set_direction(pinout_.motor_input_2, GPIO_MODE_OUTPUT);
+    gpio_set_direction(pinout_.motor_pwm, GPIO_MODE_OUTPUT);
 
     ledc_timer_config_t ledc_timer = {
 
         .speed_mode         = HBridgeConfig::LEDC_MODE,
         .duty_resolution    = HBridgeConfig::LEDC_DUTY_RES,
-        .timer_num          = pinout->ledc_timer,
+        .timer_num          = pinout_.ledc_timer,
         .freq_hz            = HBridgeConfig::LEDC_FREQUENCY_HZ,
         .clk_cfg            = LEDC_AUTO_CLK
 
@@ -23,11 +25,11 @@ esp_err_t init_hbridge(HBridgePinout* pinout) {
 
     ledc_channel_config_t ledc_channel = {
 
-        .gpio_num       = pinout->motor_pwm,
+        .gpio_num       = pinout_.motor_pwm,
         .speed_mode     = HBridgeConfig::LEDC_MODE,
-        .channel        = pinout->ledc_channel,
+        .channel        = pinout_.ledc_channel,
         .intr_type      = LEDC_INTR_DISABLE,
-        .timer_sel      = pinout->ledc_timer,
+        .timer_sel      = pinout_.ledc_timer,
         .duty           = 0,
         .hpoint         = 0,
     
@@ -39,23 +41,23 @@ esp_err_t init_hbridge(HBridgePinout* pinout) {
     return ESP_OK;
 }
 
-static esp_err_t _set_forward(HBridgePinout* pinout){
+esp_err_t HBridge::_set_forward(){
 
-    gpio_set_level(pinout->motor_input_1, HIGH);
-    gpio_set_level(pinout->motor_input_2, LOW);
-
-    return ESP_OK;
-}
-
-static esp_err_t _set_backward(HBridgePinout* pinout){
-
-    gpio_set_level(pinout->motor_input_1, LOW);
-    gpio_set_level(pinout->motor_input_2, HIGH);
+    gpio_set_level(pinout_.motor_input_1, HIGH);
+    gpio_set_level(pinout_.motor_input_2, LOW);
 
     return ESP_OK;
 }
 
-esp_err_t update_motor(HBridgePinout* pinout, float pwm_f) {
+esp_err_t HBridge::_set_backward(){
+
+    gpio_set_level(pinout_.motor_input_1, LOW);
+    gpio_set_level(pinout_.motor_input_2, HIGH);
+
+    return ESP_OK;
+}
+
+esp_err_t HBridge::update_motor(float pwm_f) {
 
     if(isnanf(pwm_f) || isinff(pwm_f)) {
 
@@ -64,10 +66,10 @@ esp_err_t update_motor(HBridgePinout* pinout, float pwm_f) {
     }
 
     if(pwm_f >= 0) {
-        _set_forward(pinout);
+        _set_forward();
 
     } else {
-        _set_backward(pinout);
+        _set_backward();
         pwm_f = -pwm_f;
     }
 
@@ -84,14 +86,14 @@ esp_err_t update_motor(HBridgePinout* pinout, float pwm_f) {
     
     esp_err_t ret;
 
-    ret = ledc_set_duty(HBridgeConfig::LEDC_MODE, pinout->ledc_channel, pwm);
+    ret = ledc_set_duty(HBridgeConfig::LEDC_MODE, pinout_.ledc_channel, pwm);
 
     if(ret != ESP_OK) {
         ESP_LOGE(H_BRIDGE_TAG, "Erro em aplicar o pwm (set)");
         return ret;
     }
 
-    ret = ledc_update_duty(HBridgeConfig::LEDC_MODE, pinout->ledc_channel);
+    ret = ledc_update_duty(HBridgeConfig::LEDC_MODE, pinout_.ledc_channel);
     
     if(ret != ESP_OK) {
         ESP_LOGE(H_BRIDGE_TAG, "Erro em aplicar o pwm (update)");

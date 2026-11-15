@@ -15,6 +15,14 @@ extern "C" {
     #include "driver/pulse_cnt.h"
 
     #include "esp_log.h"
+    #include "esp_timer.h"
+
+    #include "components/h_bridge.hpp"
+    #include "components/encoder.hpp"
+    #include "components/pid.hpp"
+    #include "components/motor.hpp"
+
+    #include "tests/test_motor.hpp"
 
 }
 
