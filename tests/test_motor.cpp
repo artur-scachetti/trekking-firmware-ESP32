@@ -7,20 +7,18 @@ static const char *PWM_MOTOR_TAG = "PWM_MOTOR_TEST";
 // Tolerância para ignorar ruídos/vibração do encoder (mínimo de ticks para considerar movimento)
 const int TICK_TOLERANCE = 10; 
 
-void single_motor_test(MotorPinout& motor_pinout, MotorPhysics& motor_physics, float pwm) {
-
-    Motor motor(motor_pinout, motor_physics);
+void single_motor_test(Motor motor, float pwm) {
 
     if (motor.init_motor() != ESP_OK) {
 
-        ESP_LOGE(SINGLE_MOTOR_TAG, "Falha no init do motor %c.", motor_pinout.motor_code);
+        ESP_LOGE(SINGLE_MOTOR_TAG, "Falha no init do motor %c.", motor.get_pinout().motor_code);
         return;
     }
 
     int initial_ticks, final_ticks;
 
     // ================================ TESTES COM FUNÇÕES BASE ================================ 
-    ESP_LOGI(SINGLE_MOTOR_TAG, "--- Teste PWM Positivo do motor %c ---", motor_pinout.motor_code);
+    ESP_LOGI(SINGLE_MOTOR_TAG, "--- Teste PWM Positivo do motor %c ---", motor.get_pinout().motor_code);
 
     initial_ticks = motor.get_position();
     motor.set_pwm(pwm);
@@ -40,7 +38,7 @@ void single_motor_test(MotorPinout& motor_pinout, MotorPhysics& motor_physics, f
     }
     vTaskDelay(pdMS_TO_TICKS(1000)); // Pausa antes de inverter
 
-    ESP_LOGI(SINGLE_MOTOR_TAG, "--- Teste PWM Negativo do motor %c ---", motor_pinout.motor_code);
+    ESP_LOGI(SINGLE_MOTOR_TAG, "--- Teste PWM Negativo do motor %c ---", motor.get_pinout().motor_code);
 
     initial_ticks = motor.get_position();
     motor.set_pwm(-pwm);
@@ -61,13 +59,13 @@ void single_motor_test(MotorPinout& motor_pinout, MotorPhysics& motor_physics, f
     vTaskDelay(pdMS_TO_TICKS(1000));
 
     // ================================ TESTES COM FUNÇÕES DA CLASSE ================================ 
-    ESP_LOGI(SINGLE_MOTOR_TAG, "--- Teste Cinemático Positivo do motor %c ---", motor_pinout.motor_code);
+    ESP_LOGI(SINGLE_MOTOR_TAG, "--- Teste Cinemático Positivo do motor %c ---", motor.get_pinout().motor_code);
 
     initial_ticks = motor.get_position();
 
     for(int i = 0; i < 40; i++) { // 40 * 50ms = 2 segundos
 
-        motor.motor_apply_speed(motor_physics.max_rad_s * 0.5f);
+        motor.motor_apply_speed(motor.get_physics().max_rad_s * 0.5f);
         vTaskDelay(pdMS_TO_TICKS(50));
     }
 
@@ -84,13 +82,13 @@ void single_motor_test(MotorPinout& motor_pinout, MotorPhysics& motor_physics, f
     }
     vTaskDelay(pdMS_TO_TICKS(1000));
 
-    ESP_LOGI(SINGLE_MOTOR_TAG, "--- Teste Cinemático Negativo do motor %c ---", motor_pinout.motor_code);
+    ESP_LOGI(SINGLE_MOTOR_TAG, "--- Teste Cinemático Negativo do motor %c ---", motor.get_pinout().motor_code);
 
     initial_ticks = motor.get_position();
 
     for(int i = 0; i < 40; i++) {
 
-        motor.motor_apply_speed(-motor_physics.max_rad_s * 0.5f);
+        motor.motor_apply_speed(-motor.get_physics().max_rad_s * 0.5f);
         vTaskDelay(pdMS_TO_TICKS(50));
     }
 
@@ -107,12 +105,7 @@ void single_motor_test(MotorPinout& motor_pinout, MotorPhysics& motor_physics, f
     }
 }
 
-void both_motors_test(MotorPinout& left_motor_pinout, MotorPinout& right_motor_pinout, 
-                      MotorPhysics& left_motor_physics, MotorPhysics& right_motor_physics,
-                      float left_pwm, float right_pwm) {
-
-    Motor left_motor(left_motor_pinout, left_motor_physics);
-    Motor right_motor(right_motor_pinout, right_motor_physics);
+void both_motors_test(Motor left_motor, Motor right_motor, float left_pwm, float right_pwm) {
 
     if (left_motor.init_motor() != ESP_OK || right_motor.init_motor() != ESP_OK) {
 
@@ -156,8 +149,8 @@ void both_motors_test(MotorPinout& left_motor_pinout, MotorPinout& right_motor_p
 
     for(int i = 0; i < 50; i++) { // 2.5 segundos
 
-        left_motor.motor_apply_speed(-left_motor_physics.max_rad_s * 0.5f);
-        right_motor.motor_apply_speed(-right_motor_physics.max_rad_s * 0.5f);
+        left_motor.motor_apply_speed(-left_motor.get_physics().max_rad_s * 0.5f);
+        right_motor.motor_apply_speed(-right_motor.get_physics().max_rad_s * 0.5f);
         vTaskDelay(pdMS_TO_TICKS(50));
     }
 
@@ -177,12 +170,7 @@ void both_motors_test(MotorPinout& left_motor_pinout, MotorPinout& right_motor_p
     }
 }
 
-void pwm_motor_test(MotorPinout& left_motor_pinout, MotorPinout& right_motor_pinout, 
-                        MotorPhysics& left_motor_physics, MotorPhysics& right_motor_physics,
-                        float max_rads) {
-
-    Motor left_motor(left_motor_pinout, left_motor_physics);
-    Motor right_motor(right_motor_pinout, right_motor_physics);
+void pwm_motor_test(Motor left_motor, Motor right_motor, float max_rads) {
 
     if (left_motor.init_motor() != ESP_OK || right_motor.init_motor() != ESP_OK) return;
 
@@ -265,31 +253,6 @@ void pwm_motor_test(MotorPinout& left_motor_pinout, MotorPinout& right_motor_pin
     
     left_motor.set_pwm(0);
     right_motor.set_pwm(0);
-
-    return;
-}
-
-void complete_motor_test(MotorPinout& left_motor_pinout, MotorPinout& right_motor_pinout, 
-                        MotorPhysics& left_motor_physics, MotorPhysics& right_motor_physics,
-                        float pwm, float max_rads) {
-
-    single_motor_test(left_motor_pinout, left_motor_physics, pwm);
-
-    vTaskDelay(pdMS_TO_TICKS(1000));
-    
-    single_motor_test(right_motor_pinout, right_motor_physics, pwm);
-
-    vTaskDelay(pdMS_TO_TICKS(1000));
-
-    both_motors_test(left_motor_pinout, right_motor_pinout,
-                     left_motor_physics, right_motor_physics,
-                     pwm, pwm);
-
-    vTaskDelay(pdMS_TO_TICKS(1000));
-    
-    pwm_motor_test(left_motor_pinout, right_motor_pinout,
-                   left_motor_physics, right_motor_physics,
-                   max_rads);
 
     return;
 }

@@ -33,6 +33,14 @@ class Motor {
 
         Motor(const MotorPinout& pinout, const MotorPhysics& physics);
         
+        const MotorPinout& get_pinout() const {
+            return pinout_;
+        }
+
+        const MotorPhysics& get_physics() const {
+            return physics_;
+        }
+        
         esp_err_t init_motor();
 
         esp_err_t motor_apply_speed(float rads);
