@@ -4,8 +4,8 @@
 
 namespace EncoderConfig {
 
-    constexpr uint32_t PCNT_HIGH_LIMIT = 10000;
-    constexpr uint32_t PCNT_LOW_LIMIT = -10000;
+    constexpr int PCNT_HIGH_LIMIT = 10000;
+    constexpr int PCNT_LOW_LIMIT = -10000;
 
 }
 

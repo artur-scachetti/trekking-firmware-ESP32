@@ -1,5 +1,9 @@
 #include "../include/define.hpp"
 
+#include "../include/components/h_bridge.hpp"
+#include "../include/components/encoder.hpp"
+#include "../include/components/motor.hpp"
+
 const MotorPinout LEFT_MOTOR = {
     
     .motor_code = 'L',

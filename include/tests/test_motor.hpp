@@ -2,6 +2,10 @@
 
 #include "../define.hpp"
 
+#include "../components/h_bridge.hpp"
+#include "../components/encoder.hpp"
+#include "../components/motor.hpp"
+
 void single_motor_test(MotorPinout& motor_pinout, MotorPhysics& motor_physics, float pwm);
 
 void both_motors_test(MotorPinout& left_motor_pinout, MotorPinout& right_motor_pinout, 

@@ -1,30 +1,24 @@
 #pragma once
 
-extern "C" {
+#include <stdbool.h>
+#include <math.h>
+#include <cstdint>
+#include <cstddef>
+#include <cstring>
+#include <algorithm>
 
-    #include <stdbool.h>
-    #include <math.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/semphr.h"
 
-    #include "freertos/FreeRTOS.h"
-    #include "freertos/task.h"
+#include "driver/gpio.h"
+#include "driver/ledc.h"
+#include "driver/i2c_slave.h"
+#include "driver/pulse_cnt.h"
 
-    #include "driver/gpio.h"
-    #include "driver/ledc.h"
-    #include "driver/i2c.h"
-    #include "driver/uart.h"
-    #include "driver/pulse_cnt.h"
-
-    #include "esp_log.h"
-    #include "esp_timer.h"
-
-    #include "components/h_bridge.hpp"
-    #include "components/encoder.hpp"
-    #include "components/pid.hpp"
-    #include "components/motor.hpp"
-
-    #include "tests/test_motor.hpp"
-
-}
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "esp_err.h"
 
 #define HIGH            1
 #define LOW             0

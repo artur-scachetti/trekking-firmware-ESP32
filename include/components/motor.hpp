@@ -1,6 +1,8 @@
 #pragma once
 
 #include "../define.hpp"
+#include "h_bridge.hpp"
+#include "encoder.hpp"
 
 struct MotorPinout {
 
