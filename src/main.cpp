@@ -10,8 +10,8 @@ const MotorPinout LEFT_MOTOR = {
     
     .motor_code = 'L',
 
-    .motor_input_1 = GPIO_NUM_27,
-    .motor_input_2 = GPIO_NUM_14,   
+    .motor_input_1 = GPIO_NUM_14,
+    .motor_input_2 = GPIO_NUM_27,   
 
     .motor_pwm = GPIO_NUM_13,
 
@@ -62,13 +62,17 @@ const MotorPhysics RIGHT_PHYSICS = {
 
 Motor left_motor(LEFT_MOTOR, LEFT_PHYSICS);
 Motor right_motor(RIGHT_MOTOR, RIGHT_PHYSICS);
+Motor servo_motor(servo_motor)
 
 extern "C" void app_main(void) {
 
     left_motor.init_motor();
     right_motor.init_motor();
 
-    single_motor_test(right_motor, HBridgeConfig::MAX_DUTY * 0.7f); // porcentagem da velocidade, nesse caso 70%
+    //single_motor_test(right_motor, HBridgeConfig::MAX_DUTY * 0.7f); // porcentagem da velocidade, nesse caso 70%
+    both_motors_test(right_motor, left_motor, HBridgeConfig::MAX_DUTY, HBridgeConfig::MAX_DUTY);
+
+    servo_test(servo, 5.0f);
     
     return; 
 }

@@ -22,6 +22,9 @@ Motor::Motor(const MotorPinout& pinout, const MotorPhysics& physics)
 
 esp_err_t Motor::init_motor() {
 
+    if (pinout_.type == MotorType::SERVO)
+        return init_servo();
+
     esp_err_t ret = hbridge_.init_hbridge();
     if(ret != ESP_OK) {
         ESP_LOGW(MOTOR_TAG, "Erro na inicialização da Ponte H");
@@ -39,16 +42,25 @@ esp_err_t Motor::init_motor() {
 
 esp_err_t Motor::set_pwm(float pwm) {
 
+    if (pinout_.type != MotorType::DC) 
+        return ESP_ERR_INVALID_STATE;
+
     return hbridge_.update_motor(pwm);
 }
 
 int Motor::get_position() {
     
+    if (pinout_.type != MotorType::DC) 
+        return 0;
+
     return encoder_.get_encoder_position(encoder_handler_);
 }
 
 //velocidade em radianos / segundo
 esp_err_t Motor::motor_apply_speed(float rads) {
+
+    if (pinout_.type != MotorType::DC) 
+        return ESP_ERR_INVALID_STATE;
 
     //teste de consistência
     if (isnan(rads) || isinf(rads)) {
@@ -78,4 +90,85 @@ esp_err_t Motor::motor_apply_speed(float rads) {
 
     return hbridge_.update_motor(target_pwm);
 
+}
+
+// ====================== COISAS DO SERVO ==========================
+
+esp_err_t Motor::init_servo() {
+
+    // teste de consistência: limites mal configurados podem danificar o servo
+    if (physics_.servo_max_angle <= physics_.servo_min_angle ||
+        physics_.servo_max_pulse_us <= physics_.servo_min_pulse_us ||
+        physics_.servo_min_pulse_us < ServoConfig::ABS_MIN_PULSE_US ||
+        physics_.servo_max_pulse_us > ServoConfig::ABS_MAX_PULSE_US) {
+
+        ESP_LOGE(MOTOR_TAG, "Limites do servo inválidos ou não configurados");
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    ledc_timer_config_t timer = {
+        .speed_mode = ServoConfig::LEDC_MODE,
+        .duty_resolution = ServoConfig::LEDC_DUTY_RES,
+        .timer_num = pinout_.ledc_timer,
+        .freq_hz = ServoConfig::LEDC_FREQUENCY_HZ,
+        .clk_cfg = LEDC_AUTO_CLK,
+    };
+
+    esp_err_t ret = ledc_timer_config(&timer);
+    if (ret != ESP_OK) {
+        ESP_LOGW(MOTOR_TAG, "Erro na configuração do timer do servo");
+        return ret;
+    }
+
+    ledc_channel_config_t channel = {
+        .gpio_num = pinout_.motor_pwm,
+        .speed_mode = ServoConfig::LEDC_MODE,
+        .channel = pinout_.ledc_channel,
+        .intr_type = LEDC_INTR_DISABLE,
+        .timer_sel = pinout_.ledc_timer,
+        .duty = 0,
+        .hpoint = 0,
+    };
+
+    ret = ledc_channel_config(&channel);
+    if (ret != ESP_OK) {
+        ESP_LOGW(MOTOR_TAG, "Erro na configuração do canal do servo");
+        return ret;
+    }
+
+    // 0 graus = direção reta (já limitado pelo clamp do set_angle)
+    return set_angle(0.0f);
+}
+
+//ângulo em graus
+esp_err_t Motor::set_angle(float degrees) {
+
+    if (pinout_.type != MotorType::SERVO) return ESP_ERR_INVALID_STATE;
+
+    //teste de consistência
+    if (isnan(degrees) || isinf(degrees)) {
+
+        ESP_LOGW(MOTOR_TAG, "Ângulo inválido (NAN ou infinito)");
+        degrees = 0.0f;
+    }
+
+    // limite de software: protege o servo e a mecânica
+    if (degrees > physics_.servo_max_angle)
+        degrees = physics_.servo_max_angle;
+
+    if (degrees < physics_.servo_min_angle)
+        degrees = physics_.servo_min_angle;
+
+    float ratio = (degrees - physics_.servo_min_angle) /
+                  (physics_.servo_max_angle - physics_.servo_min_angle);
+
+    float pulse_us = physics_.servo_min_pulse_us +
+                     ratio * (physics_.servo_max_pulse_us - physics_.servo_min_pulse_us);
+
+    uint32_t duty = (uint32_t)roundf(pulse_us / ServoConfig::PERIOD_US * ServoConfig::MAX_DUTY);
+
+    esp_err_t ret = ledc_set_duty(ServoConfig::LEDC_MODE, pinout_.ledc_channel, duty);
+    if (ret != ESP_OK) return ret;
+
+    return ledc_update_duty(ServoConfig::LEDC_MODE, pinout_.ledc_channel);
 }

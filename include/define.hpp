@@ -45,3 +45,29 @@
 
 // Ponte H - TB6612FNG
 #define MOTOR_STBY         GPIO_NUM_26
+
+// Servo de direção - MG996R
+#define SERVO_PWM            GPIO_NUM_17 //claudinho sugeriu 18 mas pelo que vi ta 17
+#define SERVO_MIN_ANGLE      -45.0f
+#define SERVO_MAX_ANGLE       45.0f
+#define SERVO_MIN_PULSE_US   1000.0f
+#define SERVO_MAX_PULSE_US   2000.0f
+
+
+const MotorPinout servo_pinout = {
+    'S',
+    GPIO_NUM_NC, GPIO_NUM_NC,
+    SERVO_PWM,
+    GPIO_NUM_NC,
+    LEDC_CHANNEL_0, LEDC_TIMER_0,
+    'S', GPIO_NUM_NC, GPIO_NUM_NC,
+    MotorType::SERVO
+};
+
+const MotorPhysics servo_physics = {
+    0.0f, 0.0f,
+    SERVO_MIN_ANGLE, SERVO_MAX_ANGLE,
+    SERVO_MIN_PULSE_US, SERVO_MAX_PULSE_US
+};
+
+Motor servo(servo_pinout, servo_physics);

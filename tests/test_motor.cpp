@@ -3,6 +3,7 @@
 static const char *SINGLE_MOTOR_TAG = "SINGLE MOTOR TEST";
 static const char *BOTH_MOTORS_TAG = "BOTH MOTORS TEST";
 static const char *PWM_MOTOR_TAG = "PWM_MOTOR_TEST";
+static const char *SERVO_TAG = "SERVO_TEST";
 
 // Tolerância para ignorar ruídos/vibração do encoder (mínimo de ticks para considerar movimento)
 const int TICK_TOLERANCE = 10; 
@@ -257,3 +258,107 @@ void pwm_motor_test(Motor left_motor, Motor right_motor, float max_rads) {
     return;
 }
     
+void servo_test(Motor servo, float step_deg) {
+
+    if (servo.init_motor() != ESP_OK) {
+
+        ESP_LOGE(SERVO_TAG, "Falha no init do servo %c.", servo.get_pinout().motor_code);
+        return;
+    }
+
+    // passo inválido causaria loop infinito
+    if (step_deg <= 0.0f) {
+
+        ESP_LOGE(SERVO_TAG, "Passo inválido (%.1f). Deve ser maior que zero.", step_deg);
+        return;
+    }
+
+    const float min_angle = servo.get_physics().servo_min_angle;
+    const float max_angle = servo.get_physics().servo_max_angle;
+
+    // ================================ TESTE DE GUARDAS ================================ 
+    ESP_LOGI(SERVO_TAG, "--- Teste de Guardas do servo %c ---", servo.get_pinout().motor_code);
+
+    if (servo.set_pwm(1000) == ESP_ERR_INVALID_STATE &&
+        servo.motor_apply_speed(1.0f) == ESP_ERR_INVALID_STATE &&
+        servo.get_position() == 0) {
+
+        ESP_LOGI(SERVO_TAG, "SUCESSO: Funções de motor DC rejeitadas no servo");
+    }
+    else {
+
+        ESP_LOGE(SERVO_TAG, "FALHA: Servo aceitou funções de motor DC!");
+    }
+    vTaskDelay(pdMS_TO_TICKS(1000));
+
+    // ================================ VARREDURA DENTRO DOS LIMITES ================================ 
+    ESP_LOGI(SERVO_TAG, "--- Varredura Positiva (0 -> %.1f graus) ---", max_angle);
+
+    bool sweep_ok = true;
+
+    for (float angle = 0.0f; angle < max_angle; angle += step_deg) {
+
+        sweep_ok &= (servo.set_angle(angle) == ESP_OK);
+        ESP_LOGI(SERVO_TAG, "Angulo: %.1f", angle);
+        vTaskDelay(pdMS_TO_TICKS(100)); // passo lento evita pico de corrente
+    }
+    sweep_ok &= (servo.set_angle(max_angle) == ESP_OK);
+    vTaskDelay(pdMS_TO_TICKS(1000));
+
+    ESP_LOGI(SERVO_TAG, "--- Varredura Negativa (%.1f -> %.1f graus) ---", max_angle, min_angle);
+
+    for (float angle = max_angle; angle > min_angle; angle -= step_deg) {
+
+        sweep_ok &= (servo.set_angle(angle) == ESP_OK);
+        ESP_LOGI(SERVO_TAG, "Angulo: %.1f", angle);
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
+    sweep_ok &= (servo.set_angle(min_angle) == ESP_OK);
+    vTaskDelay(pdMS_TO_TICKS(1000));
+
+    if (sweep_ok) {
+
+        ESP_LOGI(SERVO_TAG, "SUCESSO: Varredura completa sem erros");
+    }
+    else {
+
+        ESP_LOGE(SERVO_TAG, "FALHA: Erro em algum set_angle durante a varredura");
+    }
+
+    // ================================ TESTE DE LIMITES (CONFERIR VISUALMENTE) ================================ 
+    ESP_LOGI(SERVO_TAG, "--- Teste de Saturação: comandando %.1f e %.1f ---", max_angle + 30.0f, min_angle - 30.0f);
+    ESP_LOGI(SERVO_TAG, "OBSERVE: o servo deve parar em %.1f / %.1f, sem zumbido no batente", max_angle, min_angle);
+
+    esp_err_t sat_max = servo.set_angle(max_angle + 30.0f);
+    vTaskDelay(pdMS_TO_TICKS(1500));
+
+    esp_err_t sat_min = servo.set_angle(min_angle - 30.0f);
+    vTaskDelay(pdMS_TO_TICKS(1500));
+
+    if (sat_max == ESP_OK && sat_min == ESP_OK) {
+
+        ESP_LOGI(SERVO_TAG, "SUCESSO: Comandos fora do limite aceitos (saturados por software)");
+    }
+    else {
+
+        ESP_LOGE(SERVO_TAG, "FALHA: Comando fora do limite retornou erro");
+    }
+
+    // ================================ TESTE DE VALOR INVÁLIDO ================================ 
+    ESP_LOGI(SERVO_TAG, "--- Teste de NAN: servo deve ir para 0 graus ---");
+
+    if (servo.set_angle(NAN) == ESP_OK) {
+
+        ESP_LOGI(SERVO_TAG, "SUCESSO: NAN tratado");
+    }
+    else {
+
+        ESP_LOGE(SERVO_TAG, "FALHA: NAN retornou erro");
+    }
+    vTaskDelay(pdMS_TO_TICKS(1500));
+
+    // volta à direção reta
+    servo.set_angle(0.0f);
+
+    return;
+}
