@@ -62,7 +62,7 @@ const MotorPhysics RIGHT_PHYSICS = {
 
 Motor left_motor(LEFT_MOTOR, LEFT_PHYSICS);
 Motor right_motor(RIGHT_MOTOR, RIGHT_PHYSICS);
-Motor servo_motor(servo_motor)
+//Motor servo_motor(servo_motor)
 
 extern "C" void app_main(void) {
 
