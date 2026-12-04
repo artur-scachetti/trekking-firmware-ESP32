@@ -25,6 +25,8 @@ struct HBridgePinout {
 
     gpio_num_t motor_pwm;
     
+    gpio_num_t motor_standby;
+
     ledc_channel_t ledc_channel;
     ledc_timer_t ledc_timer;
     

@@ -10,7 +10,8 @@ Motor::Motor(const MotorPinout& pinout, const MotorPhysics& physics)
 
               hbridge_({pinout.motor_input_1, 
                         pinout.motor_input_2, 
-                        pinout.motor_pwm, 
+                        pinout.motor_pwm,
+                        pinout.motor_standby,
                         pinout.ledc_channel, 
                         pinout.ledc_timer}),
 
@@ -46,8 +47,10 @@ int Motor::get_position() {
     return encoder_.get_encoder_position(encoder_handler_);
 }
 
+//velocidade em radianos / segundo
 esp_err_t Motor::motor_apply_speed(float rads) {
 
+    //teste de consistência
     if (isnan(rads) || isinf(rads)) {
 
         ESP_LOGW(MOTOR_TAG, "Velocidade inválida (NAN ou infinita)");

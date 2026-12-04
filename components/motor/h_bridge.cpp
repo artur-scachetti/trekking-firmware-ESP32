@@ -11,6 +11,7 @@ esp_err_t HBridge::init_hbridge() {
     gpio_set_direction(pinout_.motor_input_1, GPIO_MODE_OUTPUT);
     gpio_set_direction(pinout_.motor_input_2, GPIO_MODE_OUTPUT);
     gpio_set_direction(pinout_.motor_pwm, GPIO_MODE_OUTPUT);
+    gpio_set_direction(pinout_.motor_standby, GPIO_MODE_OUTPUT);
 
     ledc_timer_config_t ledc_timer = {
 
@@ -37,6 +38,9 @@ esp_err_t HBridge::init_hbridge() {
     ESP_ERROR_CHECK(ledc_channel_config(&ledc_channel));
 
     ESP_LOGI(H_BRIDGE_TAG, "Sucesso!");
+    
+    //adicionei o pino standby aqui
+    gpio_set_level(pinout_.motor_standby, HIGH);
 
     return ESP_OK;
 }

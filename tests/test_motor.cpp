@@ -23,7 +23,7 @@ void single_motor_test(Motor motor, float pwm) {
     initial_ticks = motor.get_position();
     motor.set_pwm(pwm);
 
-    vTaskDelay(pdMS_TO_TICKS(2000));
+    vTaskDelay(pdMS_TO_TICKS(3000));
 
     final_ticks = motor.get_position();
     motor.set_pwm(0);
@@ -36,14 +36,14 @@ void single_motor_test(Motor motor, float pwm) {
 
         ESP_LOGE(SINGLE_MOTOR_TAG, "FALHA: Motor não avançou ou encoder invertido! (Delta: %d)", final_ticks - initial_ticks);
     }
-    vTaskDelay(pdMS_TO_TICKS(1000)); // Pausa antes de inverter
+    vTaskDelay(pdMS_TO_TICKS(2000)); // Pausa antes de inverter
 
     ESP_LOGI(SINGLE_MOTOR_TAG, "--- Teste PWM Negativo do motor %c ---", motor.get_pinout().motor_code);
 
     initial_ticks = motor.get_position();
     motor.set_pwm(-pwm);
 
-    vTaskDelay(pdMS_TO_TICKS(2000));
+    vTaskDelay(pdMS_TO_TICKS(3000));
 
     final_ticks = motor.get_position();
     motor.set_pwm(0);
