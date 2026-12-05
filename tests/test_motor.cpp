@@ -4,6 +4,14 @@ static const char *SINGLE_MOTOR_TAG = "SINGLE MOTOR TEST";
 static const char *BOTH_MOTORS_TAG = "BOTH MOTORS TEST";
 static const char *PWM_MOTOR_TAG = "PWM_MOTOR_TEST";
 static const char *SERVO_TAG = "SERVO_TEST";
+static const char *TICKS_REV_TAG = "TICKS_REV_TEST";
+static const char *MAX_RADS_TAG = "MAX_RADS_TEST";
+static const char *MIN_PWM_TAG = "MIN_PWM_TEST";
+
+static constexpr float ROTATION_RAD = 6.28318531f;
+
+// ticks mínimos numa janela de 500 ms para considerar que o motor realmente girou
+const int MOVE_TICKS = 5;
 
 // Tolerância para ignorar ruídos/vibração do encoder (mínimo de ticks para considerar movimento)
 const int TICK_TOLERANCE = 10; 
@@ -260,6 +268,7 @@ void pwm_motor_test(Motor left_motor, Motor right_motor, float max_rads) {
     
 void servo_test(Motor servo, float step_deg) {
 
+
     if (servo.init_motor() != ESP_OK) {
 
         ESP_LOGE(SERVO_TAG, "Falha no init do servo %c.", servo.get_pinout().motor_code);
@@ -361,4 +370,172 @@ void servo_test(Motor servo, float step_deg) {
     servo.set_angle(0.0f);
 
     return;
+}
+
+// motor desligado: você gira a roda com a mão, o teste só conta os ticks
+void ticks_per_rev_test(Motor motor, int revolutions, int duration_s) {
+
+    if (revolutions <= 0 || duration_s <= 0) {
+
+        ESP_LOGE(TICKS_REV_TAG, "Voltas e duração devem ser maiores que zero.");
+        return;
+    }
+
+    if (motor.init_motor() != ESP_OK) {
+
+        ESP_LOGE(TICKS_REV_TAG, "Falha no init do motor %c.", motor.get_pinout().motor_code);
+        return;
+    }
+
+    motor.set_pwm(0);
+
+    ESP_LOGI(TICKS_REV_TAG, "--- Contagem de ticks por volta do motor %c ---", motor.get_pinout().motor_code);
+    ESP_LOGI(TICKS_REV_TAG, "Marque a roda com fita. Ao fim da contagem regressiva, gire %d voltas completas no sentido positivo em %d s.", revolutions, duration_s);
+
+    for (int i = 5; i > 0; i--) {
+
+        ESP_LOGI(TICKS_REV_TAG, "Começando em %d...", i);
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+
+    ESP_LOGI(TICKS_REV_TAG, "GIRE AGORA!");
+
+    int initial_ticks = motor.get_position();
+    int current_ticks = initial_ticks;
+
+    for (int i = 0; i < duration_s * 2; i++) {    // log a cada 500 ms
+
+        vTaskDelay(pdMS_TO_TICKS(500));
+        current_ticks = motor.get_position();
+        ESP_LOGI(TICKS_REV_TAG, "Ticks: %d", current_ticks - initial_ticks);
+    }
+
+    int delta = current_ticks - initial_ticks;
+
+    if (delta <= TICK_TOLERANCE) {
+
+        ESP_LOGE(TICKS_REV_TAG, "FALHA: Quase nenhum tick contado (Delta: %d). Roda parada ou sentido invertido?", delta);
+        return;
+    }
+
+    ESP_LOGI(TICKS_REV_TAG, "SUCESSO: %d ticks em %d voltas", delta, revolutions);
+    ESP_LOGI(TICKS_REV_TAG, "ticks_per_rev = %.1f", (float)delta / revolutions);
+}
+
+// roda no ar, bateria carregada (a mesma que será usada no robô)
+void max_rads_test(Motor motor) {
+
+    if (motor.init_motor() != ESP_OK) {
+
+        ESP_LOGE(MAX_RADS_TAG, "Falha no init do motor %c.", motor.get_pinout().motor_code);
+        return;
+    }
+
+    const float ticks_per_rev = motor.get_physics().ticks_per_rev;
+
+    if (ticks_per_rev <= 0.0f) {
+
+        ESP_LOGE(MAX_RADS_TAG, "ticks_per_rev não configurado. Rode ticks_per_rev_test primeiro.");
+        return;
+    }
+
+    const float max_duty = (float)HBridgeConfig::MAX_DUTY;
+    const int window_ms = 1000;
+
+    float lowest_rads = 0.0f;
+
+    // dir = 1 (frente) e dir = -1 (trás)
+    for (int dir = 1; dir >= -1; dir -= 2) {
+
+        ESP_LOGI(MAX_RADS_TAG, "--- Velocidade máxima %s do motor %c ---", dir > 0 ? "positiva" : "negativa", motor.get_pinout().motor_code);
+
+        motor.set_pwm(dir * max_duty);
+        vTaskDelay(pdMS_TO_TICKS(3000));    // espera estabilizar
+
+        int initial_ticks = motor.get_position();
+        vTaskDelay(pdMS_TO_TICKS(window_ms));
+        int final_ticks = motor.get_position();
+
+        motor.set_pwm(0);
+
+        int delta = final_ticks - initial_ticks;
+        float rads = fabsf((float)delta) * (ROTATION_RAD / ticks_per_rev) / (window_ms / 1000.0f);
+
+        ESP_LOGI(MAX_RADS_TAG, "Delta: %d ticks -> %.2f rad/s", delta, rads);
+
+        if (lowest_rads == 0.0f || rads < lowest_rads)
+            lowest_rads = rads;
+
+        vTaskDelay(pdMS_TO_TICKS(2000));    // espera parar antes de inverter
+    }
+
+    if (lowest_rads <= 0.0f) {
+
+        ESP_LOGE(MAX_RADS_TAG, "FALHA: Motor não girou.");
+        return;
+    }
+
+    ESP_LOGI(MAX_RADS_TAG, "SUCESSO: Menor velocidade entre os sentidos: %.2f rad/s", lowest_rads);
+    ESP_LOGI(MAX_RADS_TAG, "Sugestão de max_rad_s (85%% para sobrar margem ao PID): %.2f", lowest_rads * 0.85f);
+}
+
+// sobe o duty aos poucos até o encoder detectar movimento
+void min_pwm_test(Motor motor, float pwm_step) {
+
+    if (pwm_step <= 0.0f) {
+
+        ESP_LOGE(MIN_PWM_TAG, "Passo inválido (%.1f). Deve ser maior que zero.", pwm_step);
+        return;
+    }
+
+    if (motor.init_motor() != ESP_OK) {
+
+        ESP_LOGE(MIN_PWM_TAG, "Falha no init do motor %c.", motor.get_pinout().motor_code);
+        return;
+    }
+
+    const float max_duty = (float)HBridgeConfig::MAX_DUTY;
+
+    float highest_found = 0.0f;
+
+    for (int dir = 1; dir >= -1; dir -= 2) {
+
+        ESP_LOGI(MIN_PWM_TAG, "--- PWM mínimo %s do motor %c ---", dir > 0 ? "positivo" : "negativo", motor.get_pinout().motor_code);
+
+        float found = -1.0f;
+
+        for (float pwm = pwm_step; pwm <= max_duty; pwm += pwm_step) {
+
+            int initial_ticks = motor.get_position();
+            motor.set_pwm(dir * pwm);
+
+            vTaskDelay(pdMS_TO_TICKS(500));
+
+            int delta = motor.get_position() - initial_ticks;
+            ESP_LOGI(MIN_PWM_TAG, "PWM: %.0f | Delta: %d ticks", pwm, delta);
+
+            if (fabsf((float)delta) > MOVE_TICKS) {
+
+                found = pwm;
+                break;
+            }
+        }
+
+        motor.set_pwm(0);
+
+        if (found < 0.0f) {
+
+            ESP_LOGE(MIN_PWM_TAG, "FALHA: Motor não girou até o duty máximo. Fiação, STBY ou encoder?");
+            return;
+        }
+
+        ESP_LOGI(MIN_PWM_TAG, "SUCESSO: Motor começou a girar em PWM %.0f", found);
+
+        if (found > highest_found)
+            highest_found = found;
+
+        vTaskDelay(pdMS_TO_TICKS(2000));    // espera parar antes de inverter
+    }
+
+    ESP_LOGI(MIN_PWM_TAG, "Sugestão de min_pwm_start (maior dos sentidos + 10%%): %.0f", highest_found * 1.1f);
 }

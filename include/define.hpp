@@ -21,6 +21,8 @@
 #include "esp_timer.h"
 #include "esp_err.h"
 
+#include "components/motor.hpp"
+
 #define HIGH            1
 #define LOW             0
 
@@ -53,6 +55,20 @@
 #define SERVO_MIN_PULSE_US   1000.0f
 #define SERVO_MAX_PULSE_US   2000.0f
 
+#define MAX_RAD_S 0.0f
+#define MIN_PWM_START 0.0f //definir valores
+
+// Encoder e PID de cada motor (preencher após o tuning)
+#define TICKS_PER_REV      0.0f
+
+#define LEFT_KP            0.0f
+#define LEFT_KI            0.0f
+#define LEFT_KD            0.0f
+
+#define RIGHT_KP           0.0f
+#define RIGHT_KI           0.0f
+#define RIGHT_KD           0.0f
+
 
 const MotorPinout servo_pinout = {
     'S',
@@ -68,6 +84,20 @@ const MotorPhysics servo_physics = {
     0.0f, 0.0f,
     SERVO_MIN_ANGLE, SERVO_MAX_ANGLE,
     SERVO_MIN_PULSE_US, SERVO_MAX_PULSE_US
+};
+
+const MotorPhysics left_physics = {
+    MAX_RAD_S, MIN_PWM_START,
+    0.0f, 0.0f, 0.0f, 0.0f,
+    TICKS_PER_REV,
+    {LEFT_KP, LEFT_KI, LEFT_KD}     // PIDconstants
+};
+
+const MotorPhysics right_physics = {
+    MAX_RAD_S, MIN_PWM_START,
+    0.0f, 0.0f, 0.0f, 0.0f,
+    TICKS_PER_REV,
+    {RIGHT_KP, RIGHT_KI, RIGHT_KD}     // PIDconstants
 };
 
 Motor servo(servo_pinout, servo_physics);

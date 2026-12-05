@@ -17,7 +17,11 @@ Motor::Motor(const MotorPinout& pinout, const MotorPhysics& physics)
 
               encoder_({pinout.chan_code,
                         pinout.encoder_chan_a, 
-                        pinout.encoder_chan_b})  {}
+                        pinout.encoder_chan_b}),
+            
+              pid_(physics.kpid,
+                   physics.ticks_per_rev,
+                   (float)HBridgeConfig::MAX_DUTY)  {}
 
 
 esp_err_t Motor::init_motor() {
@@ -90,6 +94,40 @@ esp_err_t Motor::motor_apply_speed(float rads) {
 
     return hbridge_.update_motor(target_pwm);
 
+}
+
+//velocidade alvo em radianos / segundo, dt em segundos
+esp_err_t Motor::control_step(float target_rads, float dt) {
+
+    if (pinout_.type != MotorType::DC) return ESP_ERR_INVALID_STATE;
+
+    if (physics_.ticks_per_rev <= 0.0f || dt <= 0.0f) {
+
+        ESP_LOGE(MOTOR_TAG, "ticks_per_rev ou dt inválido");
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    //teste de consistência
+    if (isnan(target_rads) || isinf(target_rads)) {
+
+        ESP_LOGW(MOTOR_TAG, "Velocidade inválida (NAN ou infinita)");
+        target_rads = 0.0f;
+    }
+
+    target_rads = std::clamp(target_rads, -physics_.max_rad_s, physics_.max_rad_s);
+
+    // parado: zera o integrador para não acumular erro
+    if (fabs(target_rads) <= 0.01f) {
+
+        pid_.reset();
+        return hbridge_.update_motor(0.0f);
+    }
+
+    float max_duty = (float)HBridgeConfig::MAX_DUTY;
+    float pwm = rads_to_pwm(target_rads) + pid_.compute(target_rads, get_position(), dt);
+    pwm = std::clamp(pwm, -max_duty, max_duty);
+
+    return hbridge_.update_motor(pwm);
 }
 
 // ====================== COISAS DO SERVO ==========================

@@ -3,6 +3,7 @@
 #include "../define.hpp"
 #include "h_bridge.hpp"
 #include "encoder.hpp"
+#include "pid.hpp"
 
 namespace ServoConfig {
 
@@ -58,6 +59,10 @@ struct MotorPhysics {
     float servo_min_pulse_us = 0.0f;
     float servo_max_pulse_us = 0.0f;
 
+    // apenas motor DC
+    float ticks_per_rev = 0.0f;
+    PIDconstants kpid;
+
 };
 
 class Motor {
@@ -84,6 +89,9 @@ class Motor {
         // apenas MotorType::SERVO
         esp_err_t set_angle(float degrees);
 
+        // chamar em período fixo (ex: 20 ms). dt em segundos
+        esp_err_t control_step(float target_rads, float dt);
+
     private:
 
         MotorPinout pinout_;
@@ -95,5 +103,9 @@ class Motor {
         pcnt_unit_handle_t encoder_handler_ = NULL;
 
         esp_err_t init_servo();
+
+        PID pid_;
+
+        float rads_to_pwm(float rads);
 
 };
