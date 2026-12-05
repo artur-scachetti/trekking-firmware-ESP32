@@ -1,23 +1,44 @@
 #pragma once
 
-class PID
+#include "../define.hpp"
+
+struct PIDconstants
 {
+    float kp = 0.0f;
+    float ki = 0.0f;
+    float kd = 0.0f;
+};
+
+class PID {
+    
     private:
-        float kp, ki, kd;
 
+        PIDconstants kpid;
+        float ticks_per_rev; // ticks_per_rev: ticks do encoder por volta da roda
+        float out_limit; // out_limit: saída máxima em duty (positiva ou negativa)
+
+        int last_ticks = 0;
+        float measured_rads = 0.0f;
+        float integral = 0.0f;
+
+        bool first_run = true;     // ainda sem referência de ticks
+        bool has_measure = false;  // ainda sem velocidade medida (derivada)
+    
+    
     public:
-        PID(float kp_, float ki_, float kd_)
-        : kp(kp_), ki(ki_), kd(kd_) {}
+        
+        PID(const PIDconstants& kpid, float ticks_per_rev, float out_limit);
 
-        ~PID();
+        
+        // ticks: posição acumulada do encoder, dt em segundos. Retorna a correção em duty
+        float compute(float target_rads, int ticks, float dt);
 
-        float update(float erro);
+        float ticksToRads();
 
-        void set_kp(float novo_kp) {kp = novo_kp;}
-        void set_ki(float novo_ki) {ki = novo_ki;}
-        void set_kd(float novo_kd) {kd = novo_kd;}
+        void reset();
 
-        float get_kp() {return kp;}
-        float get_ki() {return ki;}
-        float get_kd() {return kd;}
+        float get_measured_rads() const {
+            return measured_rads;
+        }
+
 };
